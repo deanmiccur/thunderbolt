@@ -102,42 +102,29 @@ export default function ChatPage() {
                <p>Sage is online. Ready for your command.</p>
             </div>
           ) : (
-            <div className="space-y-6">
+            <div className="space-y-4">
               {messages.map(message => (
-                <div key={message.id} className={cn("flex items-start gap-4 animate-in fade-in", message.role === 'user' && 'justify-end')}>
-                  {message.role === 'assistant' && (
-                    <Avatar className="w-8 h-8 border border-primary glow-primary">
-                      <AvatarFallback className="bg-transparent"><Bot className="w-5 h-5 text-primary" /></AvatarFallback>
-                    </Avatar>
-                  )}
-                  <Card className={cn(
-                      "max-w-xl shadow-[0_0_10px] backdrop-blur-sm", 
-                      message.role === 'user' 
-                        ? 'bg-accent/10 text-accent-foreground border-accent shadow-accent/50 rounded-br-none' 
-                        : 'bg-card/80 border-primary shadow-primary/50 text-foreground rounded-bl-none'
-                    )}>
-                    <CardContent className="p-3 text-sm">
-                      <p>{message.content}</p>
-                    </CardContent>
-                  </Card>
-                  {message.role === 'user' && (
-                    <Avatar className="w-8 h-8 border border-accent glow-accent">
-                       <AvatarFallback className="bg-transparent"><User className="w-5 h-5 text-accent" /></AvatarFallback>
-                    </Avatar>
+                <div key={message.id} className="animate-in fade-in">
+                  {message.role === 'user' ? (
+                    <div className="flex gap-2 items-start">
+                      <span className="text-primary glow-primary-text font-bold">&gt;</span>
+                      <p className="flex-1 text-accent-foreground">{message.content}</p>
+                    </div>
+                  ) : (
+                    <div className="flex gap-2 items-start">
+                      <span className="text-primary glow-primary-text w-4">[S]</span>
+                      <p className="flex-1 text-foreground">{message.content}</p>
+                    </div>
                   )}
                 </div>
               ))}
               {isLoading && (
-                <div className="flex items-start gap-4 animate-in fade-in">
-                  <Avatar className="w-8 h-8 border border-primary glow-primary">
-                    <AvatarFallback className="bg-transparent"><Bot className="w-5 h-5 text-primary" /></AvatarFallback>
-                  </Avatar>
-                  <Card className="max-w-md bg-card/80 border-primary shadow-primary/50 text-foreground rounded-bl-none">
-                    <CardContent className="p-3 text-sm flex items-center gap-2 text-muted-foreground">
-                       <Loader2 className="w-4 h-4 animate-spin text-primary" />
-                       <span>Processing...</span>
-                    </CardContent>
-                  </Card>
+                <div className="flex items-start gap-2 text-muted-foreground">
+                  <span className="text-primary glow-primary-text w-4">[S]</span>
+                  <div className="flex items-center gap-2">
+                    <Loader2 className="w-4 h-4 animate-spin text-primary" />
+                    <span>Processing...</span>
+                  </div>
                 </div>
               )}
             </div>
@@ -146,14 +133,15 @@ export default function ChatPage() {
       </main>
 
       <footer className="p-4 border-t bg-card z-10 shadow-[0_0_15px_hsl(var(--primary)/0.5)]">
-        <form onSubmit={handleSendMessage} className="flex items-center gap-2 max-w-2xl mx-auto">
+        <form onSubmit={handleSendMessage} className="flex items-center gap-2 max-w-4xl mx-auto">
+          <span className="text-primary glow-primary-text font-bold text-lg">&gt;</span>
           <Input
             value={input}
             onChange={e => setInput(e.target.value)}
             placeholder="Enter command..."
             autoComplete="off"
             disabled={isLoading}
-            className="flex-1 bg-background/50 border-primary/50 focus-visible:ring-primary text-base"
+            className="flex-1 bg-transparent border-0 focus-visible:ring-0 focus-visible:ring-offset-0 text-base text-accent-foreground placeholder:text-muted-foreground"
           />
           <Button type="submit" size="icon" disabled={isLoading || !input.trim()} aria-label="Send message" className="bg-primary/90 hover:bg-primary text-primary-foreground glow-primary">
              <Send className="w-5 h-5" />
@@ -165,7 +153,7 @@ export default function ChatPage() {
           filter: drop-shadow(0 0 3px hsl(var(--primary)));
         }
         .glow-primary-text {
-          text-shadow: 0 0 5px hsl(var(--primary));
+          text-shadow: 0 0 5px hsl(var(--primary)));
         }
         .glow-accent {
           filter: drop-shadow(0 0 3px hsl(var(--accent)));
