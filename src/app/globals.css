@@ -9,11 +9,11 @@ body {
 @layer base {
   :root {
     --background: 0 0% 0%;
-    --foreground: 120 100% 90%;
+    --foreground: 120 100% 50%;
     --card: 0 0% 5%;
-    --card-foreground: 120 100% 90%;
+    --card-foreground: 120 100% 50%;
     --popover: 0 0% 0%;
-    --popover-foreground: 120 100% 90%;
+    --popover-foreground: 120 100% 50%;
     --primary: 120 100% 50%;
     --primary-foreground: 0 0% 0%;
     --secondary: 120 100% 15%;
@@ -44,11 +44,11 @@ body {
   }
   .dark {
     --background: 0 0% 0%;
-    --foreground: 120 100% 90%;
+    --foreground: 120 100% 50%;
     --card: 0 0% 5%;
-    --card-foreground: 120 100% 90%;
+    --card-foreground: 120 100% 50%;
     --popover: 0 0% 0%;
-    --popover-foreground: 120 100% 90%;
+    --popover-foreground: 120 100% 50%;
     --primary: 120 100% 50%;
     --primary-foreground: 0 0% 0%;
     --secondary: 120 100% 15%;
