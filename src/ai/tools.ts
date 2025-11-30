@@ -3,10 +3,6 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
-// In a real app, you would have a database or other persistent storage.
-// For this example, we'll just store facts in memory.
-const userFacts = new Set<string>();
-
 export const getCurrentTime = ai.defineTool(
   {
     name: 'getCurrentTime',
@@ -59,27 +55,27 @@ export const getNews = ai.defineTool(
 export const rememberUserFact = ai.defineTool(
   {
     name: 'rememberUserFact',
-    description: 'Remembers a fact about the user.',
+    description: "Remembers a fact about the user. Use this to save important information that the user provides about themselves (e.g., their name, job, pet's name, preferences).",
     inputSchema: z.object({
       fact: z.string().describe('The fact to remember about the user.'),
     }),
     outputSchema: z.string(),
   },
   async ({fact}) => {
-    userFacts.add(fact);
-    return `Okay, I'll remember that.`;
+    // The tool now just returns the fact. The client is responsible for storage.
+    return fact;
   }
 );
 
 export const recallUserFacts = ai.defineTool(
     {
         name: 'recallUserFacts',
-        description: 'Recalls all remembered facts about the user.',
+        description: 'Recalls all remembered facts about the user. This tool is not useful as facts are already provided in the prompt. Do not use it.',
         outputSchema: z.array(z.string()),
     },
     async () => {
-        return Array.from(userFacts);
+        // This tool is no longer necessary as facts are managed client-side and passed into the prompt.
+        // We'll keep it to avoid breaking the flow, but it returns an empty array.
+        return [];
     }
 );
-
-    
