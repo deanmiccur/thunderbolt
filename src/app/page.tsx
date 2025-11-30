@@ -205,7 +205,7 @@ export default function ChatPage() {
   }
 
   return (
-    <div className="flex flex-col h-screen bg-background text-foreground font-mono p-2 text-sm" onClick={() => inputRef.current?.focus()}>
+    <div className="flex h-screen bg-background text-foreground font-mono p-2 text-sm" onClick={() => inputRef.current?.focus()}>
       <div className="flex-1 overflow-y-auto pr-2" ref={scrollContainerRef}>
         <div className="space-y-1">
           <div className="flex gap-2 text-foreground">
@@ -239,19 +239,21 @@ export default function ChatPage() {
             </div>
           )}
         </div>
+        {!isLoading && (
+            <form onSubmit={handleSendMessage} className="flex items-center gap-2 pt-1">
+              <GuestPrompt />
+              <Input
+                ref={inputRef}
+                value={input}
+                onChange={handleInputChange}
+                placeholder=""
+                autoComplete="off"
+                disabled={isLoading}
+                className="flex-1 bg-transparent border-0 focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-muted-foreground p-0 h-auto text-foreground"
+              />
+            </form>
+        )}
       </div>
-       <form onSubmit={handleSendMessage} className="flex items-center gap-2 pt-1">
-          <GuestPrompt />
-          <Input
-            ref={inputRef}
-            value={input}
-            onChange={handleInputChange}
-            placeholder=""
-            autoComplete="off"
-            disabled={isLoading}
-            className="flex-1 bg-transparent border-0 focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-muted-foreground p-0 h-auto text-foreground"
-          />
-        </form>
     </div>
   );
 }
