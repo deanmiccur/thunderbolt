@@ -243,7 +243,16 @@ export default function ChatPage() {
         }
         
         if (aiResult.newUserInfo && aiResult.newUserInfo.length > 0) {
-            setUserInfo(prev => [...new Set([...prev, ...aiResult.newUserInfo!])]);
+            const newFacts = aiResult.newUserInfo.filter(fact => !userInfo.includes(fact));
+            if (newFacts.length > 0) {
+              setUserInfo(prev => [...new Set([...prev, ...newFacts])]);
+              const memoryMessage: Message = {
+                id: (Date.now() + 3).toString(),
+                role: 'system',
+                content: `Thunderbolt has remembered ${newFacts.length} new fact${newFacts.length > 1 ? 's' : ''} about you.`
+              }
+              setTimeout(() => setMessages(prev => [...prev, memoryMessage]), 100);
+            }
         }
 
         const aiMessage: Message = {
@@ -413,5 +422,3 @@ export default function ChatPage() {
     </div>
   );
 }
-
-    
