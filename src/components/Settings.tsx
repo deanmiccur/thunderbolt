@@ -65,7 +65,7 @@ export const SettingsComponent = ({ settings: initialSettings, onExit }: Setting
     } else if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
       const current = options[selectedOption];
       if (current.type === 'toggle') {
-        setLocalSettings(s => ({ ...s, [current.name]: !s[current.name as keyof Settings] }));
+        setLocalSettings(s => ({ ...s, dnd: !s.dnd }));
       } else if (current.name === 'responseMode') {
           setLocalSettings(s => ({...s, responseMode: s.responseMode === 'typing' ? 'instant' : 'typing'}));
       } else if (current.name === 'idleDelay') {
