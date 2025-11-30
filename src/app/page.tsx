@@ -56,6 +56,7 @@ export default function ChatPage() {
   const [commandHistory, setCommandHistory] = useState<string[]>([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
   const [systemCommand, setSystemCommand] = useState<string | null>(null);
+  const [userInfo, setUserInfo] = useState<string[]>([]);
   const [settings, setSettings] = useState<Settings>({
     dnd: true,
     idleDelay: 30000,
@@ -67,12 +68,16 @@ export default function ChatPage() {
   const { toast } = useToast();
   const inactivityTimer = useRef<NodeJS.Timeout | null>(null);
 
-  // Load settings from localStorage on initial render
+  // Load settings and user info from localStorage on initial render
   useEffect(() => {
     try {
       const savedSettings = localStorage.getItem('thunderboltSettings');
       if (savedSettings) {
         setSettings(JSON.parse(savedSettings));
+      }
+      const savedUserInfo = localStorage.getItem('thunderboltUserInfo');
+      if (savedUserInfo) {
+        setUserInfo(JSON.parse(savedUserInfo));
       }
     } catch (error) {
       console.error("Failed to load settings from localStorage", error);
@@ -87,6 +92,15 @@ export default function ChatPage() {
       console.error("Failed to save settings to localStorage", error);
     }
   }, [settings]);
+
+  // Save user info to localStorage whenever it changes
+  useEffect(() => {
+    try {
+      localStorage.setItem('thunderboltUserInfo', JSON.stringify(userInfo));
+    } catch (error) {
+      console.error("Failed to save user info to localStorage", error);
+    }
+  }, [userInfo]);
 
 
   const handleInactivity = async () => {
@@ -221,11 +235,15 @@ export default function ChatPage() {
 
     try {
       const history = newMessages.filter(m => m.role === 'user' || m.role === 'assistant').map(({role, content}) => ({role, content}));
-      const aiResult = await getAIResponse(currentInput, history);
+      const aiResult = await getAIResponse(currentInput, history, userInfo);
 
       if (aiResult.success) {
         if (aiResult.shellCommand) {
           setSystemCommand(aiResult.shellCommand);
+        }
+        
+        if (aiResult.newUserInfo && aiResult.newUserInfo.length > 0) {
+            setUserInfo(prev => [...new Set([...prev, ...aiResult.newUserInfo!])]);
         }
 
         const aiMessage: Message = {
@@ -395,3 +413,5 @@ export default function ChatPage() {
     </div>
   );
 }
+
+    
