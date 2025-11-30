@@ -21,6 +21,7 @@ export default function ChatPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [dnd, setDnd] = useState(false); // Do Not Disturb state
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
@@ -28,7 +29,7 @@ export default function ChatPage() {
 
 
   const handleInactivity = async () => {
-     if (isLoading || document.hasFocus() === false) return;
+     if (isLoading || document.hasFocus() === false || dnd) return;
      setIsLoading(true);
      try {
        const result = await getIdlePrompt();
@@ -52,7 +53,10 @@ export default function ChatPage() {
     if (inactivityTimer.current) {
       clearTimeout(inactivityTimer.current);
     }
-    inactivityTimer.current = setTimeout(handleInactivity, 3000);
+    // Only set the timer if DND is false
+    if (!dnd) {
+      inactivityTimer.current = setTimeout(handleInactivity, 3000);
+    }
   };
   
   useEffect(() => {
@@ -62,7 +66,7 @@ export default function ChatPage() {
         clearTimeout(inactivityTimer.current);
       }
     };
-  }, []);
+  }, [dnd]); // Rerun when dnd changes
   
   useEffect(() => {
     // Reset timer on any activity
@@ -98,11 +102,15 @@ export default function ChatPage() {
     };
 
     setMessages(prev => [...prev, userMessage]);
+    const currentInput = input;
     setInput('');
     setIsLoading(true);
+    
+    // When the user sends a message, assume they want to interact again.
+    setDnd(false); 
 
     try {
-      const aiResult = await getAIResponse(input);
+      const aiResult = await getAIResponse(currentInput);
 
       if (aiResult.success) {
         const aiMessage: Message = {
@@ -111,6 +119,10 @@ export default function ChatPage() {
           content: aiResult.response,
         };
         setMessages(prev => [...prev, aiMessage]);
+        // Update DND state based on AI's analysis
+        if (aiResult.dnd) {
+          setDnd(true);
+        }
       } else {
         throw new Error(aiResult.error);
       }
