@@ -51,6 +51,8 @@ export default function ChatPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
   const [showSettings, setShowSettings] = useState(false);
+  const [commandHistory, setCommandHistory] = useState<string[]>([]);
+  const [historyIndex, setHistoryIndex] = useState(-1);
   const [settings, setSettings] = useState<Settings>({
     dnd: true,
     idleDelay: 30000,
@@ -156,6 +158,11 @@ export default function ChatPage() {
       role: 'user',
       content: command,
     };
+    if (command.trim()) {
+      setCommandHistory(prev => [command, ...prev]);
+    }
+    setHistoryIndex(-1);
+
     setMessages(prev => [...prev, userMessage]);
     setInput('');
     
@@ -174,6 +181,12 @@ export default function ChatPage() {
   const handleSendMessage = async (e: FormEvent) => {
     e.preventDefault();
     if (!input.trim() || isLoading || isTyping) return;
+    
+    if (input.trim()) {
+      setCommandHistory(prev => [input, ...prev]);
+    }
+    setHistoryIndex(-1);
+
 
     if (input.startsWith('/tb')) {
         handleSystemCommand(input);
@@ -268,6 +281,22 @@ export default function ChatPage() {
     inputRef.current?.focus();
   }
 
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (commandHistory.length === 0) return;
+
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      const newIndex = Math.min(historyIndex + 1, commandHistory.length - 1);
+      setHistoryIndex(newIndex);
+      setInput(commandHistory[newIndex]);
+    } else if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      const newIndex = Math.max(historyIndex - 1, -1);
+      setHistoryIndex(newIndex);
+      setInput(newIndex >= 0 ? commandHistory[newIndex] : '');
+    }
+  };
+
   return (
     <div className="flex h-screen w-full items-center justify-center bg-black p-4" onClick={() => inputRef.current?.focus()}>
       <div className="w-full max-w-4xl h-[70vh] border-2 border-primary rounded-lg flex flex-col font-mono text-sm text-primary bg-black">
@@ -326,6 +355,7 @@ export default function ChatPage() {
               <Input
                 ref={inputRef}
                 value={input}
+                onKeyDown={handleKeyDown}
                 onChange={handleInputChange}
                 placeholder=""
                 autoComplete="off"
