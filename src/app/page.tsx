@@ -116,7 +116,9 @@ export default function ChatPage() {
      } catch (error) {
        setIsLoading(false);
      } finally {
-       setTimeout(() => inputRef.current?.focus(), 0);
+       if (responseMode !== 'typing') {
+         setTimeout(() => inputRef.current?.focus(), 0);
+       }
      }
   };
 
@@ -158,7 +160,7 @@ export default function ChatPage() {
     if (!isTyping) {
       inputRef.current?.focus();
     }
-  }, [isTyping]);
+  }, [isTyping, isLoading]);
 
   const handleSystemCommand = (command: string) => {
     const userMessage: Message = {
@@ -353,12 +355,8 @@ export default function ChatPage() {
                 {message.role === 'assistant' && (
                   <div className="flex gap-2 items-start">
                     <AssistantPrompt />
-                    {(isLoading || isTyping) && index === messages.length - 1 ? (
-                       responseMode === 'typing' ? (
-                          <TypingEffect text={message.content} onFinished={handleTypingFinished} />
-                       ) : (
-                          <p className="flex-1 break-words whitespace-pre-wrap">{message.content}</p>
-                       )
+                    {isTyping && index === messages.length - 1 ? (
+                       <TypingEffect text={message.content} onFinished={handleTypingFinished} />
                     ) : (
                       <p className="flex-1 break-words whitespace-pre-wrap">{message.content}</p>
                     )}
