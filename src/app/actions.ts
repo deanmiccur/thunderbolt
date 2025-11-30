@@ -1,5 +1,6 @@
 'use server';
 import { generateChatResponse } from '@/ai/flows/generate-chat-response';
+import { generateIdlePrompt } from '@/ai/flows/generate-idle-prompt';
 
 export async function getAIResponse(message: string): Promise<{ success: boolean; response: string; error?: string }> {
   if (!message) {
@@ -12,5 +13,16 @@ export async function getAIResponse(message: string): Promise<{ success: boolean
     console.error('Error getting AI response:', error);
     // In a real app, you might want to log this error to a service
     return { success: false, response: '', error: 'An unexpected error occurred while processing your message. Please try again.' };
+  }
+}
+
+
+export async function getIdlePrompt(): Promise<{ success: boolean; response: string; error?: string }> {
+  try {
+    const result = await generateIdlePrompt();
+    return { success: true, response: result.prompt };
+  } catch (error) {
+    console.error('Error getting idle prompt:', error);
+    return { success: false, response: '', error: 'An unexpected error occurred while generating a prompt.' };
   }
 }

@@ -4,7 +4,7 @@ import { useState, useRef, useEffect, type FormEvent } from 'react';
 import { Terminal, Send, Square } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { getAIResponse } from './actions';
+import { getAIResponse, getIdlePrompt } from './actions';
 import { useToast } from "@/hooks/use-toast";
 
 type Message = {
@@ -24,6 +24,57 @@ export default function ChatPage() {
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+  const inactivityTimer = useRef<NodeJS.Timeout | null>(null);
+
+
+  const handleInactivity = async () => {
+     if (isLoading || document.hasFocus() === false) return;
+     setIsLoading(true);
+     try {
+       const result = await getIdlePrompt();
+       if (result.success) {
+         const aiMessage: Message = {
+           id: (Date.now() + 1).toString(),
+           role: 'assistant',
+           content: result.response,
+         };
+         setMessages(prev => [...prev, aiMessage]);
+       }
+     } catch (error) {
+       // Don't show an error for idle prompts to keep the UI clean.
+     } finally {
+       setIsLoading(false);
+       setTimeout(() => inputRef.current?.focus(), 0);
+     }
+  };
+
+  const resetInactivityTimer = () => {
+    if (inactivityTimer.current) {
+      clearTimeout(inactivityTimer.current);
+    }
+    inactivityTimer.current = setTimeout(handleInactivity, 3000);
+  };
+  
+  useEffect(() => {
+    resetInactivityTimer();
+    return () => {
+      if (inactivityTimer.current) {
+        clearTimeout(inactivityTimer.current);
+      }
+    };
+  }, []);
+  
+  useEffect(() => {
+    // Reset timer on any activity
+    if (!isLoading) {
+       resetInactivityTimer();
+    } else {
+        if (inactivityTimer.current) {
+            clearTimeout(inactivityTimer.current);
+        }
+    }
+  }, [input, messages, isLoading]);
+
 
   useEffect(() => {
     // Scroll to bottom when new messages are added
@@ -82,6 +133,9 @@ export default function ChatPage() {
     }
   };
 
+  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    setInput(e.target.value);
+  }
 
   return (
     <div className="flex flex-col h-screen bg-background text-foreground text-sm font-mono p-2" onClick={() => inputRef.current?.focus()}>
@@ -117,7 +171,7 @@ export default function ChatPage() {
           <Input
             ref={inputRef}
             value={input}
-            onChange={e => setInput(e.target.value)}
+            onChange={handleInputChange}
             placeholder=""
             autoComplete="off"
             disabled={isLoading}
