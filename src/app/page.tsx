@@ -20,6 +20,8 @@ export type Settings = {
 
 const UserPrompt = () => <span className="text-primary">user@thunderbolt:~$</span>;
 const AssistantPrompt = () => <span className="text-primary">thunderbolt@bot:~$</span>;
+const SystemCommandPrompt = () => <span className="text-primary">sys@thunderbolt:~$</span>;
+
 
 const settingsCommandText = `To view and edit settings, type '/tb settings'`;
 
@@ -53,6 +55,7 @@ export default function ChatPage() {
   const [showSettings, setShowSettings] = useState(false);
   const [commandHistory, setCommandHistory] = useState<string[]>([]);
   const [historyIndex, setHistoryIndex] = useState(-1);
+  const [systemCommand, setSystemCommand] = useState<string | null>(null);
   const [settings, setSettings] = useState<Settings>({
     dnd: true,
     idleDelay: 30000,
@@ -188,6 +191,7 @@ export default function ChatPage() {
     }
     setHistoryIndex(-1);
     setInput('');
+    setSystemCommand(null); // Clear previous system command
 
     if (currentInput.startsWith('/tb')) {
         handleSystemCommand(currentInput);
@@ -220,6 +224,10 @@ export default function ChatPage() {
       const aiResult = await getAIResponse(currentInput, history);
 
       if (aiResult.success) {
+        if (aiResult.shellCommand) {
+          setSystemCommand(aiResult.shellCommand);
+        }
+
         const aiMessage: Message = {
           id: (Date.now() + 1).toString(),
           role: 'assistant',
@@ -305,7 +313,7 @@ export default function ChatPage() {
   };
 
   return (
-    <div className="flex h-screen w-full items-center justify-center bg-black p-4" onClick={() => !showSettings && inputRef.current?.focus()}>
+    <div className="flex flex-col h-screen w-full items-center justify-center bg-black p-4" onClick={() => !showSettings && inputRef.current?.focus()}>
       <div className="w-full max-w-4xl h-[70vh] border-2 border-primary rounded-lg flex flex-col font-mono text-sm text-primary bg-black">
         <div className="flex justify-between items-center px-4 py-2 border-b border-primary">
             <span className="font-bold">THUNDERBOLT TERMINAL</span>
@@ -373,6 +381,16 @@ export default function ChatPage() {
           </div>
          )}
         </div>
+      </div>
+      <div className="w-full max-w-4xl h-32 mt-2 border-2 border-primary rounded-lg flex flex-col font-mono text-sm text-primary bg-black">
+         <div className="flex-1 p-4 overflow-hidden">
+            {systemCommand && (
+                <div className="flex gap-2 items-start">
+                    <SystemCommandPrompt />
+                    <p className="flex-1 break-words">{systemCommand}</p>
+                </div>
+            )}
+         </div>
       </div>
     </div>
   );
