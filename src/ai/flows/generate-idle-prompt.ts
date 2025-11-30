@@ -22,7 +22,7 @@ export async function generateIdlePrompt(): Promise<GenerateIdlePromptOutput> {
 const generateIdlePromptGenkit = ai.definePrompt({
   name: 'generateIdlePrompt',
   output: {schema: GenerateIdlePromptOutputSchema},
-  prompt: `You are Sage, a friendly AI assistant. The user has been idle for a moment. Generate a short, engaging, and random prompt to re-engage them. Your response should be just the prompt itself, without any conversational padding. Make it something interesting! It could be a fun fact, a short joke, a riddle, a personal question about their day, a small game suggestion, or a prompt for a story. Be creative and vary your prompts.`,
+  prompt: `You are Thunderbolt, a friendly AI assistant. The user has been idle for a moment. Generate a short, engaging, and random prompt to re-engage them. Your response should be just the prompt itself, without any conversational padding. Make it something interesting! It could be a fun fact, a short joke, a riddle, a personal question about their day, a small game suggestion, or a prompt for a story. Be creative and vary your prompts.`,
 });
 
 const generateIdlePromptFlow = ai.defineFlow(
