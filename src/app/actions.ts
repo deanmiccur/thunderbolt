@@ -2,12 +2,12 @@
 import { generateChatResponse } from '@/ai/flows/generate-chat-response';
 import { generateIdlePrompt } from '@/ai/flows/generate-idle-prompt';
 
-export async function getAIResponse(message: string): Promise<{ success: boolean; response: string; dnd?: boolean; error?: string }> {
+export async function getAIResponse(message: string, history: {role: 'user' | 'assistant', content: string}[]): Promise<{ success: boolean; response: string; dnd?: boolean; error?: string }> {
   if (!message) {
     return { success: false, response: '', error: 'Message cannot be empty.' };
   }
   try {
-    const result = await generateChatResponse({ message });
+    const result = await generateChatResponse({ message, history });
     return { success: true, response: result.response, dnd: result.dnd };
   } catch (error) {
     console.error('Error getting AI response:', error);

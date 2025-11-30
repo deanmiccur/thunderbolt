@@ -11,8 +11,14 @@
 import {ai} from '@/ai/genkit';
 import {z} from 'genkit';
 
+const HistoryItemSchema = z.object({
+  role: z.enum(['user', 'assistant']),
+  content: z.string(),
+});
+
 const GenerateChatResponseInputSchema = z.object({
   message: z.string().describe('The user message to respond to.'),
+  history: z.array(HistoryItemSchema).optional().describe('The conversation history.'),
 });
 export type GenerateChatResponseInput = z.infer<typeof GenerateChatResponseInputSchema>;
 
@@ -34,7 +40,16 @@ const generateChatResponsePrompt = ai.definePrompt({
 
 Analyze the user's message to determine if they are expressing a desire to not be bothered, to be left alone, or to stop the proactive conversation starters. This could be direct ("don't bother me," "stop talking", "I'm busy") or more subtle ("just lurking," "nothing for now"). If you detect this explicit desire for no interruptions, set the 'dnd' (Do Not Disturb) output field to true. Otherwise, and for all other conversational inputs, set it to false.
 
-User Message: {{{message}}}`,
+Always continue the conversation from where you left off, using the provided history to maintain context.
+
+{{#if history}}
+Conversation History:
+{{#each history}}
+{{this.role}}: {{{this.content}}}
+{{/each}}
+{{/if}}
+
+Current User Message: {{{message}}}`,
 });
 
 const generateChatResponseFlow = ai.defineFlow(

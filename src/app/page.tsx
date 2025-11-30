@@ -186,7 +186,8 @@ export default function ChatPage() {
       content: input,
     };
 
-    setMessages(prev => [...prev, userMessage]);
+    const newMessages: Message[] = [...messages, userMessage];
+    setMessages(newMessages);
     const currentInput = input;
     setInput('');
     setIsLoading(true);
@@ -203,7 +204,8 @@ export default function ChatPage() {
     }
 
     try {
-      const aiResult = await getAIResponse(currentInput);
+      const history = newMessages.filter(m => m.role === 'user' || m.role === 'assistant').map(({role, content}) => ({role, content}));
+      const aiResult = await getAIResponse(currentInput, history);
 
       if (aiResult.success) {
         const aiMessage: Message = {
