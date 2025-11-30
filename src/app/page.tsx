@@ -11,6 +11,12 @@ type Message = {
   content: string;
 };
 
+type Settings = {
+  dnd: boolean;
+  idleDelay: number;
+  responseMode: 'typing' | 'instant';
+}
+
 const UserPrompt = () => <span className="text-primary">user@sage:~$</span>;
 const AssistantPrompt = () => <span className="text-primary">sage@bot:~$</span>;
 
@@ -53,13 +59,39 @@ export default function ChatPage() {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
-  const [dnd, setDnd] = useState(false); // Do Not Disturb state
-  const [idleDelay, setIdleDelay] = useState(3000); // 3 seconds default
+  const [dnd, setDnd] = useState(true); // Do Not Disturb state, true by default
+  const [idleDelay, setIdleDelay] = useState(30000); // 30 seconds default
   const [responseMode, setResponseMode] = useState<'typing' | 'instant'>('typing');
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const inactivityTimer = useRef<NodeJS.Timeout | null>(null);
+
+  // Load settings from localStorage on initial render
+  useEffect(() => {
+    try {
+      const savedSettings = localStorage.getItem('sageSettings');
+      if (savedSettings) {
+        const { dnd, idleDelay, responseMode } = JSON.parse(savedSettings) as Settings;
+        setDnd(dnd);
+        setIdleDelay(idleDelay);
+        setResponseMode(responseMode);
+      }
+    } catch (error) {
+      console.error("Failed to load settings from localStorage", error);
+    }
+  }, []);
+
+  // Save settings to localStorage whenever they change
+  useEffect(() => {
+    try {
+      const settings: Settings = { dnd, idleDelay, responseMode };
+      localStorage.setItem('sageSettings', JSON.stringify(settings));
+    } catch (error) {
+      console.error("Failed to save settings to localStorage", error);
+    }
+  }, [dnd, idleDelay, responseMode]);
+
 
   const handleInactivity = async () => {
      if (isLoading || isTyping || document.hasFocus() === false || dnd) return;
@@ -229,6 +261,7 @@ export default function ChatPage() {
     setInput('');
     setIsLoading(true);
     
+    // When user sends a message, disable DND to allow idle prompts later
     setDnd(false); 
 
     try {
@@ -320,7 +353,7 @@ export default function ChatPage() {
                 {message.role === 'assistant' && (
                   <div className="flex gap-2 items-start">
                     <AssistantPrompt />
-                    {(isTyping || responseMode === 'instant') && index === messages.length - 1 ? (
+                    {(isLoading || isTyping) && index === messages.length - 1 ? (
                        responseMode === 'typing' ? (
                           <TypingEffect text={message.content} onFinished={handleTypingFinished} />
                        ) : (
