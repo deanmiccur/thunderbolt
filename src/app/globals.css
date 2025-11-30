@@ -3,78 +3,70 @@
 @tailwind utilities;
 
 body {
-  font-family: 'Courier Prime', monospace;
+  font-family: 'Courier New', Courier, monospace;
 }
 
 @layer base {
   :root {
-    --background: 0 0% 0%;
-    --foreground: 120 100% 50%; /* Default to green for main text */
+    --background: 0 0% 0%; /* Black */
+    --foreground: 180 100% 50%; /* Cyan */
+
     --card: 0 0% 5%;
-    --card-foreground: 120 100% 50%;
+    --card-foreground: 180 100% 50%;
+
     --popover: 0 0% 0%;
-    --popover-foreground: 120 100% 50%;
-    --primary: 0 0% 100%; /* White for prompts */
+    --popover-foreground: 180 100% 50%;
+
+    --primary: 180 100% 50%; /* Cyan for prompts */
     --primary-foreground: 0 0% 0%;
-    --secondary: 120 100% 15%;
-    --secondary-foreground: 120 100% 70%;
-    --muted: 120 100% 15%;
-    --muted-foreground: 0 0% 63%; /* Dim white/grey for muted text */
-    --accent: 120 100% 55%;
+
+    --secondary: 180 100% 15%;
+    --secondary-foreground: 180 100% 70%;
+
+    --muted: 180 100% 15%;
+    --muted-foreground: 180 100% 70%; /* Lighter cyan for muted text */
+
+    --accent: 180 100% 55%;
     --accent-foreground: 0 0% 0%;
+
     --destructive: 0 62% 30%;
     --destructive-foreground: 0 0% 98%;
-    --border: 120 100% 20%;
-    --input: 120 100% 20%;
-    --ring: 120 100% 55%;
-    --chart-1: 120 70% 50%;
-    --chart-2: 120 60% 45%;
-    --chart-3: 120 80% 55%;
-    --chart-4: 120 65% 60%;
-    --chart-5: 120 75% 55%;
-    --radius: 0.1rem;
-    --sidebar-background: 0 0% 0%;
-    --sidebar-foreground: 120 100% 90%;
-    --sidebar-primary: 120 100% 50%;
-    --sidebar-primary-foreground: 0 0% 0%;
-    --sidebar-accent: 120 100% 20%;
-    --sidebar-accent-foreground: 120 100% 90%;
-    --sidebar-border: 120 100% 20%;
-    --sidebar-ring: 120 100% 55%;
+
+    --border: 180 100% 50%; /* Cyan border */
+    --input: 180 100% 20%;
+    --ring: 180 100% 55%;
+
+    --radius: 0.5rem;
   }
+
   .dark {
-    --background: 0 0% 0%;
-    --foreground: 120 100% 50%;
+    --background: 0 0% 0%; /* Black */
+    --foreground: 180 100% 50%; /* Cyan */
+
     --card: 0 0% 5%;
-    --card-foreground: 120 100% 50%;
+    --card-foreground: 180 100% 50%;
+
     --popover: 0 0% 0%;
-    --popover-foreground: 120 100% 50%;
-    --primary: 0 0% 100%;
+    --popover-foreground: 180 100% 50%;
+
+    --primary: 180 100% 50%; /* Cyan for prompts */
     --primary-foreground: 0 0% 0%;
-    --secondary: 120 100% 15%;
-    --secondary-foreground: 120 100% 70%;
-    --muted: 120 100% 15%;
-    --muted-foreground: 0 0% 63%;
-    --accent: 120 100% 55%;
+
+    --secondary: 180 100% 15%;
+    --secondary-foreground: 180 100% 70%;
+
+    --muted: 180 100% 15%;
+    --muted-foreground: 180 100% 70%;
+
+    --accent: 180 100% 55%;
     --accent-foreground: 0 0% 0%;
+
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
-    --border: 120 100% 20%;
-    --input: 120 100% 20%;
-    --ring: 120 100% 55%;
-    --chart-1: 120 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
-    --sidebar-background: 0 0% 0%;
-    --sidebar-foreground: 120 100% 90%;
-    --sidebar-primary: 120 100% 50%;
-    --sidebar-primary-foreground: 0 0% 0%;
-    --sidebar-accent: 120 100% 20%;
-    --sidebar-accent-foreground: 120 100% 90%;
-    --sidebar-border: 120 100% 20%;
-    --sidebar-ring: 120 100% 55%;
+
+    --border: 180 100% 50%; /* Cyan border */
+    --input: 180 100% 20%;
+    --ring: 180 100% 55%;
   }
 }
 
