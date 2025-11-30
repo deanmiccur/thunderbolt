@@ -10,9 +10,9 @@ export default {
   theme: {
     extend: {
       fontFamily: {
-        body: ['VT323', 'monospace'],
-        headline: ['VT323', 'monospace'],
-        code: ['VT323', 'monospace'],
+        body: ['Courier Prime', 'monospace'],
+        headline: ['Courier Prime', 'monospace'],
+        code: ['Courier Prime', 'monospace'],
       },
       colors: {
         background: 'hsl(var(--background))',
