@@ -128,7 +128,7 @@ export default function ChatPage() {
         clearTimeout(inactivityTimer.current);
       }
     };
-  }, [settings.dnd, settings.idleDelay]);
+  }, [settings.dnd, settings.idleDelay, settings.responseMode]); // Added responseMode
   
   useEffect(() => {
     if (!isLoading && !isTyping) {
@@ -147,10 +147,10 @@ export default function ChatPage() {
   }, [messages, isLoading, isTyping, showSettings]);
   
   useEffect(() => {
-    if (!isTyping) {
+    if (!isTyping && !showSettings) { // <-- ensure settings isn't showing
       inputRef.current?.focus();
     }
-  }, [isTyping, isLoading]);
+  }, [isTyping, isLoading, showSettings]); // <-- added showSettings dependency
 
   const handleSystemCommand = (command: string) => {
     const userMessage: Message = {
@@ -182,27 +182,26 @@ export default function ChatPage() {
     e.preventDefault();
     if (!input.trim() || isLoading || isTyping) return;
     
-    if (input.trim()) {
-      setCommandHistory(prev => [input, ...prev]);
+    const currentInput = input; // Capture before clearing
+    if (currentInput.trim()) {
+      setCommandHistory(prev => [currentInput, ...prev].slice(0, 50)); // Limit history
     }
     setHistoryIndex(-1);
+    setInput('');
 
-
-    if (input.startsWith('/tb')) {
-        handleSystemCommand(input);
+    if (currentInput.startsWith('/tb')) {
+        handleSystemCommand(currentInput);
         return;
     }
 
     const userMessage: Message = {
       id: Date.now().toString(),
       role: 'user',
-      content: input,
+      content: currentInput,
     };
 
     const newMessages: Message[] = [...messages, userMessage];
     setMessages(newMessages);
-    const currentInput = input;
-    setInput('');
     setIsLoading(true);
     
     // When user sends a message, disable DND to allow idle prompts later
@@ -244,7 +243,7 @@ export default function ChatPage() {
       } else {
         throw new Error(aiResult.error);
       }
-    } catch (error) {
+    } catch (error: any) {
        const errorMessage: Message = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
@@ -275,30 +274,38 @@ export default function ChatPage() {
     setInput(e.target.value);
   }
 
-  const handleSettingsExit = (newSettings: Settings) => {
-    setSettings(newSettings);
+  const handleSettingsExit = (newSettings: Settings | null) => { // Allow null for exit without saving
+    if (newSettings) {
+        setSettings(newSettings);
+    }
     setShowSettings(false);
-    inputRef.current?.focus();
+    // Use a timeout to ensure the DOM has updated before focusing
+    setTimeout(() => inputRef.current?.focus(), 0);
   }
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (commandHistory.length === 0) return;
+    // This handler should only work when settings are NOT shown
+    if (showSettings) return;
 
     if (e.key === 'ArrowUp') {
-      e.preventDefault();
-      const newIndex = Math.min(historyIndex + 1, commandHistory.length - 1);
-      setHistoryIndex(newIndex);
-      setInput(commandHistory[newIndex]);
+      if (commandHistory.length > 0) {
+        e.preventDefault();
+        const newIndex = Math.min(historyIndex + 1, commandHistory.length - 1);
+        setHistoryIndex(newIndex);
+        setInput(commandHistory[newIndex]);
+      }
     } else if (e.key === 'ArrowDown') {
-      e.preventDefault();
-      const newIndex = Math.max(historyIndex - 1, -1);
-      setHistoryIndex(newIndex);
-      setInput(newIndex >= 0 ? commandHistory[newIndex] : '');
+       if (commandHistory.length > 0) {
+        e.preventDefault();
+        const newIndex = Math.max(historyIndex - 1, -1);
+        setHistoryIndex(newIndex);
+        setInput(newIndex >= 0 ? commandHistory[newIndex] : '');
+      }
     }
   };
 
   return (
-    <div className="flex h-screen w-full items-center justify-center bg-black p-4" onClick={() => inputRef.current?.focus()}>
+    <div className="flex h-screen w-full items-center justify-center bg-black p-4" onClick={() => !showSettings && inputRef.current?.focus()}>
       <div className="w-full max-w-4xl h-[70vh] border-2 border-primary rounded-lg flex flex-col font-mono text-sm text-primary bg-black">
         <div className="flex justify-between items-center px-4 py-2 border-b border-primary">
             <span className="font-bold">THUNDERBOLT TERMINAL</span>

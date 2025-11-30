@@ -5,7 +5,7 @@ import { type Settings } from '@/app/page';
 
 interface SettingsComponentProps {
   settings: Settings;
-  onExit: (newSettings: Settings) => void;
+  onExit: (newSettings: Settings | null) => void;
 }
 
 const IDLE_DELAY_OPTIONS = [
@@ -57,6 +57,7 @@ export const SettingsComponent = ({ settings: initialSettings, onExit }: Setting
 
   const handleKeyDown = useCallback((e: KeyboardEvent) => {
     e.preventDefault();
+    e.stopPropagation();
 
     if (e.key === 'ArrowUp') {
       setSelectedOption(prev => (prev > 0 ? prev - 1 : options.length - 1));
@@ -81,12 +82,12 @@ export const SettingsComponent = ({ settings: initialSettings, onExit }: Setting
       if (current.name === 'save') {
         onExit(localSettings);
       } else if (current.name === 'exit') {
-        onExit(initialSettings);
+        onExit(null); // Pass null to indicate no changes should be saved
       }
     } else if (e.key === 'Escape') {
-      onExit(initialSettings);
+      onExit(null); // Exit without saving on Escape
     }
-  }, [selectedOption, localSettings, onExit, initialSettings, options]);
+  }, [selectedOption, localSettings, onExit, options]);
 
   useEffect(() => {
     window.addEventListener('keydown', handleKeyDown);
@@ -134,3 +135,5 @@ export const SettingsComponent = ({ settings: initialSettings, onExit }: Setting
     </div>
   );
 };
+
+    
