@@ -98,8 +98,8 @@ export default function ChatPage() {
           {messages.length === 0 ? (
              <div className="flex flex-col items-center justify-center text-center text-muted-foreground" style={{height: 'calc(100vh - 160px)'}}>
                <Bot className="w-16 h-16 mb-4" />
-               <h2 className="text-2xl font-semibold text-foreground">Welcome to SageChat</h2>
-               <p>Start a conversation by typing a message below.</p>
+               <h2 className="text-2xl font-semibold text-foreground">Hey there! I'm Sage.</h2>
+               <p>I'm ready to chat, tell a joke, or just hang out. What's on your mind?</p>
             </div>
           ) : (
             <div className="space-y-6">

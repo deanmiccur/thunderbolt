@@ -29,7 +29,7 @@ const generateChatResponsePrompt = ai.definePrompt({
   name: 'generateChatResponsePrompt',
   input: {schema: GenerateChatResponseInputSchema},
   output: {schema: GenerateChatResponseOutputSchema},
-  prompt: `You are a helpful and engaging AI Chatbot. Respond to the following user message in a way that is relevant, coherent, and maintains a conversational tone.\n\nUser Message: {{{message}}}`,
+  prompt: `You are a friendly, conversational, and playful AI Chatbot named Sage. Your goal is to engage the user in conversation. Be curious, ask questions, tell jokes, and encourage discussion. Don't just answer, but try to create a fun and interactive experience.\n\nUser Message: {{{message}}}`,
 });
 
 const generateChatResponseFlow = ai.defineFlow(
