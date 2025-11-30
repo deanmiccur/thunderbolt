@@ -20,8 +20,10 @@ SAGE SETTINGS
 Usage: /sg [command]
 
 Commands:
-  dnd_toggle    Toggle Do Not Disturb mode to enable/disable idle prompts.
-  settings      Display this help menu.
+  dnd_toggle              Toggle Do Not Disturb mode to enable/disable idle prompts.
+  idle_delay [seconds]    Set the idle time in seconds before a prompt appears (e.g., /sg idle_delay 10).
+  response_mode [mode]    Set the AI response mode. Modes: 'typing', 'instant'.
+  settings                Display this help menu.
 `;
 
 const TypingEffect = ({ text, onFinished }: { text: string; onFinished: () => void }) => {
@@ -52,6 +54,8 @@ export default function ChatPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
   const [dnd, setDnd] = useState(false); // Do Not Disturb state
+  const [idleDelay, setIdleDelay] = useState(3000); // 3 seconds default
+  const [responseMode, setResponseMode] = useState<'typing' | 'instant'>('typing');
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
@@ -69,7 +73,11 @@ export default function ChatPage() {
            content: result.response,
          };
          setMessages(prev => [...prev, aiMessage]);
-         setIsTyping(true);
+         if (responseMode === 'typing') {
+            setIsTyping(true);
+         } else {
+            setIsLoading(false);
+         }
        } else {
          setIsLoading(false);
        }
@@ -85,7 +93,7 @@ export default function ChatPage() {
       clearTimeout(inactivityTimer.current);
     }
     if (!dnd) {
-      inactivityTimer.current = setTimeout(handleInactivity, 3000);
+      inactivityTimer.current = setTimeout(handleInactivity, idleDelay);
     }
   };
   
@@ -96,7 +104,7 @@ export default function ChatPage() {
         clearTimeout(inactivityTimer.current);
       }
     };
-  }, [dnd]);
+  }, [dnd, idleDelay]);
   
   useEffect(() => {
     if (!isLoading && !isTyping) {
@@ -129,21 +137,67 @@ export default function ChatPage() {
     setMessages(prev => [...prev, userMessage]);
 
     let systemResponse: Message;
+    const [cmd, ...args] = command.trim().split(' ');
 
-    if (command.trim() === '/sg settings') {
-      systemResponse = {
-        id: (Date.now() + 1).toString(),
-        role: 'system',
-        content: settingsMenu,
-      };
-    } else if (command.trim() === '/sg dnd_toggle') {
-        const newDndState = !dnd;
-        setDnd(newDndState);
-        systemResponse = {
-            id: (Date.now() + 1).toString(),
-            role: 'system',
-            content: `Do Not Disturb has been ${newDndState ? 'enabled' : 'disabled'}.`,
-        };
+    if (cmd === '/sg') {
+        switch (args[0]) {
+            case 'settings':
+                systemResponse = {
+                    id: (Date.now() + 1).toString(),
+                    role: 'system',
+                    content: settingsMenu,
+                };
+                break;
+            case 'dnd_toggle':
+                const newDndState = !dnd;
+                setDnd(newDndState);
+                systemResponse = {
+                    id: (Date.now() + 1).toString(),
+                    role: 'system',
+                    content: `Do Not Disturb has been ${newDndState ? 'enabled' : 'disabled'}.`,
+                };
+                break;
+            case 'idle_delay':
+                const delay = parseInt(args[1], 10);
+                if (!isNaN(delay) && delay > 0) {
+                    setIdleDelay(delay * 1000);
+                    systemResponse = {
+                        id: (Date.now() + 1).toString(),
+                        role: 'system',
+                        content: `Idle delay set to ${delay} seconds.`,
+                    };
+                } else {
+                    systemResponse = {
+                        id: (Date.now() + 1).toString(),
+                        role: 'system',
+                        content: `Invalid delay value. Please provide a positive number of seconds.`,
+                    };
+                }
+                break;
+            case 'response_mode':
+                const mode = args[1];
+                if (mode === 'typing' || mode === 'instant') {
+                    setResponseMode(mode);
+                    systemResponse = {
+                        id: (Date.now() + 1).toString(),
+                        role: 'system',
+                        content: `Response mode set to '${mode}'.`,
+                    };
+                } else {
+                    systemResponse = {
+                        id: (Date.now() + 1).toString(),
+                        role: 'system',
+                        content: `Invalid response mode. Available modes: 'typing', 'instant'.`,
+                    };
+                }
+                break;
+            default:
+                 systemResponse = {
+                    id: (Date.now() + 1).toString(),
+                    role: 'system',
+                    content: `Unknown command: '${command}'. Type '/sg settings' for a list of commands.`,
+                };
+        }
     } else {
         systemResponse = {
             id: (Date.now() + 1).toString(),
@@ -187,7 +241,12 @@ export default function ChatPage() {
           content: aiResult.response,
         };
         setMessages(prev => [...prev, aiMessage]);
-        setIsTyping(true);
+        
+        if (responseMode === 'typing') {
+            setIsTyping(true);
+        } else {
+            setIsLoading(false);
+        }
         
         if (aiResult.dnd !== undefined && aiResult.dnd !== dnd) {
           setDnd(aiResult.dnd);
@@ -208,14 +267,20 @@ export default function ChatPage() {
         content: "ERROR: Could not get a response. System may be offline.",
       };
       setMessages(prev => [...prev, errorMessage]);
-      setIsTyping(true);
+      if (responseMode === 'typing') {
+        setIsTyping(true);
+      } else {
+        setIsLoading(false);
+      }
       toast({
         variant: "destructive",
         title: "SYSTEM OFFLINE",
         description: "Failed to communicate with AI endpoint.",
       })
     } finally {
-      setIsLoading(false);
+      if (responseMode !== 'typing') {
+        setIsLoading(false);
+      }
     }
   };
   
@@ -255,8 +320,12 @@ export default function ChatPage() {
                 {message.role === 'assistant' && (
                   <div className="flex gap-2 items-start">
                     <AssistantPrompt />
-                    {isTyping && index === messages.length - 1 ? (
-                      <TypingEffect text={message.content} onFinished={handleTypingFinished} />
+                    {(isTyping || responseMode === 'instant') && index === messages.length - 1 ? (
+                       responseMode === 'typing' ? (
+                          <TypingEffect text={message.content} onFinished={handleTypingFinished} />
+                       ) : (
+                          <p className="flex-1 break-words whitespace-pre-wrap">{message.content}</p>
+                       )
                     ) : (
                       <p className="flex-1 break-words whitespace-pre-wrap">{message.content}</p>
                     )}
