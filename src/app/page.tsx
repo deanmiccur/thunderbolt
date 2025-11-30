@@ -217,10 +217,12 @@ export default function ChatPage() {
       role: 'user',
       content: currentInput,
     };
-
-    const newMessages: Message[] = [...messages, userMessage];
-    setMessages(newMessages);
+    
+    // Optimistically add user message to the UI
+    setMessages(prev => [...prev, userMessage]);
     setIsLoading(true);
+
+    let newSystemMessages: Message[] = [];
     
     // When user sends a message, disable DND to allow idle prompts later
     if (settings.dnd) {
@@ -230,11 +232,11 @@ export default function ChatPage() {
          role: 'system',
          content: `Do Not Disturb has been disabled.`
        }
-       setTimeout(() => setMessages(prev => [...prev, dndMessage]), 0);
+       newSystemMessages.push(dndMessage);
     }
 
     try {
-      const history = newMessages.filter(m => m.role === 'user' || m.role === 'assistant').map(({role, content}) => ({role, content}));
+      const history = messages.filter(m => m.role === 'user' || m.role === 'assistant').map(({role, content}) => ({role, content}));
       const aiResult = await getAIResponse(currentInput, history, userInfo);
 
       if (aiResult.success) {
@@ -251,7 +253,7 @@ export default function ChatPage() {
                 role: 'system',
                 content: `Thunderbolt has remembered ${newFacts.length} new fact${newFacts.length > 1 ? 's' : ''} about you.`
               }
-              setTimeout(() => setMessages(prev => [...prev, memoryMessage]), 100);
+              newSystemMessages.push(memoryMessage);
             }
         }
 
@@ -260,10 +262,14 @@ export default function ChatPage() {
           role: 'assistant',
           content: aiResult.response,
         };
-        setMessages(prev => [...prev, aiMessage]);
+        
+        // Add all system messages and the AI response together
+        setMessages(prev => [...prev, ...newSystemMessages, aiMessage]);
         
         if (settings.responseMode === 'typing') {
             setIsTyping(true);
+        } else {
+            setIsLoading(false);
         }
         
         if (aiResult.dnd !== undefined && aiResult.dnd !== settings.dnd) {
@@ -273,6 +279,7 @@ export default function ChatPage() {
              role: 'system',
              content: `Do Not Disturb has been ${aiResult.dnd ? 'enabled' : 'disabled'}.`
           }
+          // Use setTimeout to ensure it's added after the main response flow
           setTimeout(() => setMessages(prev => [...prev, dndMessage]), 0);
         }
       } else {
@@ -284,19 +291,17 @@ export default function ChatPage() {
         role: 'assistant',
         content: "ERROR: Could not get a response. System may be offline.",
       };
-      setMessages(prev => [...prev, errorMessage]);
+      setMessages(prev => [...prev, ...newSystemMessages, errorMessage]);
       if (settings.responseMode === 'typing') {
         setIsTyping(true);
+      } else {
+        setIsLoading(false);
       }
       toast({
         variant: "destructive",
         title: "SYSTEM OFFLINE",
         description: "Failed to communicate with AI endpoint.",
       })
-    } finally {
-        if (settings.responseMode !== 'typing') {
-            setIsLoading(false);
-        }
     }
   };
   

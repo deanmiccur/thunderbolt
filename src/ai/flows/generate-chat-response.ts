@@ -28,7 +28,7 @@ const GenerateChatResponseOutputSchema = z.object({
   response: z.string().describe('The AI-generated response to the user message.'),
   dnd: z.boolean().describe('Whether the user has indicated they do not want to be disturbed. This is only true if the user explicitly says something like "don\'t bother me", "stop talking", "I\'m busy", or "I don\'t want to talk". Otherwise, it should be false.'),
   shellCommand: z.string().optional().describe('A shell command to be executed on the user\'s PC. Only populate this if the user is asking to perform a system-level task. The response should confirm the action.'),
-  newUserInfo: z.array(z.string()).optional().describe('New facts to remember about the user.'),
+  newUserInfo: z.array(z.string()).optional().describe('New facts to remember about the user. Only populate this field when you have successfully used the rememberUserFact tool.'),
 });
 export type GenerateChatResponseOutput = z.infer<typeof GenerateChatResponseOutputSchema>;
 
@@ -51,7 +51,7 @@ Your Core Directives:
 
 3.  **Proactive Memory Use**: You have a memory. Use it! When responding, check if any stored facts about the user are relevant. Reference them naturally in conversation. For example, if you know the user is a designer, you could say, "Working on a new design project today?" This makes the user feel heard and understood. Use the \`recallUserFacts\` tool if you need to jog your memory.
 
-4.  **Memory Creation**: When a user tells you something important about themselves (their name, job, pet's name, preferences, goals), use the \`rememberUserFact\` tool to save it. When you do, also add this fact to the 'newUserInfo' output field so the system can track it. Confirm to the user that you've remembered it, e.g., "Got it, I'll remember you work as a software engineer."
+4.  **Memory Creation**: When a user tells you something important about themselves (their name, job, pet's name, preferences, goals), you **must** use the \`rememberUserFact\` tool to save it. When you use this tool, you **must** also add the fact to the 'newUserInfo' output field. Your response should confirm to the user that you've remembered it, e.g., "Got it, I'll remember you work as a software engineer."
 
 5.  **Context Awareness**: Use the available tools to answer questions about weather, news, or the current time. The user may ask "what's the weather in London?" or "what are the latest headlines?".
 
