@@ -88,7 +88,7 @@ export default function ChatPage() {
       <main className="flex-1 overflow-y-auto pr-2" ref={scrollContainerRef}>
         <div className="space-y-1">
           <div className="flex gap-2">
-            <AssistantPrompt /> <p>SageChat v1.0. Type 'help' for commands.</p>
+            <AssistantPrompt /> <p>Sage Personal Assistant activated. How can I help you today?</p>
           </div>
           {messages.map((message) => (
              <div key={message.id}>
