@@ -26,10 +26,33 @@ Commands:
   settings      Display this help menu.
 `;
 
+const TypingEffect = ({ text, onFinished }: { text: string; onFinished: () => void }) => {
+  const [displayedText, setDisplayedText] = useState('');
+  
+  useEffect(() => {
+    setDisplayedText(''); // Reset when text changes
+    let i = 0;
+    const intervalId = setInterval(() => {
+      if (i < text.length) {
+        setDisplayedText(prev => prev + text.charAt(i));
+        i++;
+      } else {
+        clearInterval(intervalId);
+        onFinished();
+      }
+    }, 20); // Adjust typing speed (ms per character)
+
+    return () => clearInterval(intervalId);
+  }, [text, onFinished]);
+
+  return <p className="flex-1 break-words whitespace-pre-wrap text-foreground">{displayedText}</p>;
+};
+
 export default function ChatPage() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isTyping, setIsTyping] = useState(false);
   const [dnd, setDnd] = useState(false); // Do Not Disturb state
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -38,7 +61,7 @@ export default function ChatPage() {
 
 
   const handleInactivity = async () => {
-     if (isLoading || document.hasFocus() === false || dnd) return;
+     if (isLoading || isTyping || document.hasFocus() === false || dnd) return;
      setIsLoading(true);
      try {
        const result = await getIdlePrompt();
@@ -49,11 +72,14 @@ export default function ChatPage() {
            content: result.response,
          };
          setMessages(prev => [...prev, aiMessage]);
+         setIsTyping(true);
+       } else {
+         setIsLoading(false);
        }
      } catch (error) {
+       setIsLoading(false);
        // Don't show an error for idle prompts to keep the UI clean.
      } finally {
-       setIsLoading(false);
        setTimeout(() => inputRef.current?.focus(), 0);
      }
   };
@@ -79,26 +105,28 @@ export default function ChatPage() {
   
   useEffect(() => {
     // Reset timer on any activity
-    if (!isLoading) {
+    if (!isLoading && !isTyping) {
        resetInactivityTimer();
     } else {
         if (inactivityTimer.current) {
             clearTimeout(inactivityTimer.current);
         }
     }
-  }, [input, messages, isLoading]);
+  }, [input, messages, isLoading, isTyping]);
 
 
   useEffect(() => {
-    // Scroll to bottom when new messages are added
+    // Scroll to bottom when new messages are added or content changes
     if (scrollContainerRef.current) {
       scrollContainerRef.current.scrollTop = scrollContainerRef.current.scrollHeight;
     }
-  }, [messages, isLoading]);
+  }, [messages, isLoading, isTyping, input]);
   
   useEffect(() => {
-    inputRef.current?.focus();
-  }, []);
+    if (!isTyping) {
+      inputRef.current?.focus();
+    }
+  }, [isTyping]);
 
   const handleSystemCommand = (command: string) => {
     const userMessage: Message = {
@@ -137,7 +165,7 @@ export default function ChatPage() {
 
   const handleSendMessage = async (e: FormEvent) => {
     e.preventDefault();
-    if (!input.trim() || isLoading) return;
+    if (!input.trim() || isLoading || isTyping) return;
 
     if (input.startsWith('/sg')) {
         handleSystemCommand(input);
@@ -168,7 +196,8 @@ export default function ChatPage() {
           content: aiResult.response,
         };
         setMessages(prev => [...prev, aiMessage]);
-        // Update DND state based on AI's analysis
+        setIsTyping(true); // Start typing animation
+        
         if (aiResult.dnd !== undefined && aiResult.dnd !== dnd) {
           setDnd(aiResult.dnd);
           const dndMessage: Message = {
@@ -176,7 +205,9 @@ export default function ChatPage() {
              role: 'system',
              content: `Do Not Disturb has been ${aiResult.dnd ? 'enabled' : 'disabled'}.`
           }
-          setMessages(prev => [...prev, dndMessage]);
+          // We will add the DND message after typing is finished
+          // to avoid interrupting the flow.
+          setTimeout(() => setMessages(prev => [...prev, dndMessage]), 0);
         }
       } else {
         throw new Error(aiResult.error);
@@ -188,16 +219,20 @@ export default function ChatPage() {
         content: "ERROR: Could not get a response. System may be offline.",
       };
       setMessages(prev => [...prev, errorMessage]);
+      setIsTyping(true); // Also "type" the error message
       toast({
         variant: "destructive",
         title: "SYSTEM OFFLINE",
         description: "Failed to communicate with AI endpoint.",
       })
     } finally {
-      setIsLoading(false);
-      // Ensures focus returns to input after response
-      setTimeout(() => inputRef.current?.focus(), 0);
+      setIsLoading(false); // Finished fetching, now just typing
     }
+  };
+  
+  const handleTypingFinished = () => {
+    setIsTyping(false);
+    setIsLoading(false);
   };
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -211,7 +246,7 @@ export default function ChatPage() {
           <div className="flex gap-2 text-foreground">
             <AssistantPrompt /> <p>Sage Personal Assistant activated. How can I help you today?</p>
           </div>
-          {messages.map((message) => (
+          {messages.map((message, index) => (
              <div key={message.id}>
               {message.role === 'user' && (
                 <div className="flex gap-2 items-start">
@@ -222,7 +257,11 @@ export default function ChatPage() {
               {message.role === 'assistant' && (
                 <div className="flex gap-2 items-start">
                   <AssistantPrompt />
-                  <p className="flex-1 break-words whitespace-pre-wrap text-foreground">{message.content}</p>
+                  {isTyping && index === messages.length - 1 ? (
+                     <TypingEffect text={message.content} onFinished={handleTypingFinished} />
+                  ) : (
+                     <p className="flex-1 break-words whitespace-pre-wrap text-foreground">{message.content}</p>
+                  )}
                 </div>
               )}
               {message.role === 'system' && (
@@ -232,27 +271,25 @@ export default function ChatPage() {
               )}
             </div>
           ))}
-          {isLoading && (
+          {isLoading && !isTyping && (
             <div className="flex items-start gap-2 text-muted-foreground">
               <AssistantPrompt />
               <Square className="w-3 h-3 animate-pulse text-foreground mt-1" />
             </div>
           )}
         </div>
-        {!isLoading && (
-            <form onSubmit={handleSendMessage} className="flex items-center gap-2 pt-1">
-              <GuestPrompt />
-              <Input
-                ref={inputRef}
-                value={input}
-                onChange={handleInputChange}
-                placeholder=""
-                autoComplete="off"
-                disabled={isLoading}
-                className="flex-1 bg-transparent border-0 focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-muted-foreground p-0 h-auto text-foreground"
-              />
-            </form>
-        )}
+        <form onSubmit={handleSendMessage} className="flex items-center gap-2 pt-1">
+          <GuestPrompt />
+          <Input
+            ref={inputRef}
+            value={input}
+            onChange={handleInputChange}
+            placeholder=""
+            autoComplete="off"
+            disabled={isLoading || isTyping}
+            className="flex-1 bg-transparent border-0 focus-visible:ring-0 focus-visible:ring-offset-0 placeholder:text-muted-foreground p-0 h-auto text-foreground"
+          />
+        </form>
       </div>
     </div>
   );
