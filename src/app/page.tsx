@@ -4,6 +4,7 @@ import { useState, useRef, useEffect, type FormEvent } from 'react';
 import { Input } from '@/components/ui/input';
 import { getAIResponse, getIdlePrompt } from './actions';
 import { useToast } from "@/hooks/use-toast";
+import { SettingsComponent } from '@/components/Settings';
 
 type Message = {
   id: string;
@@ -11,7 +12,7 @@ type Message = {
   content: string;
 };
 
-type Settings = {
+export type Settings = {
   dnd: boolean;
   idleDelay: number;
   responseMode: 'typing' | 'instant';
@@ -20,17 +21,7 @@ type Settings = {
 const UserPrompt = () => <span className="text-primary">user@thunderbolt:~$</span>;
 const AssistantPrompt = () => <span className="text-primary">thunderbolt@bot:~$</span>;
 
-const settingsMenu = `
-THUNDERBOLT SETTINGS
----
-Usage: /tb [command]
-
-Commands:
-  dnd_toggle              Toggle Do Not Disturb mode to enable/disable idle prompts.
-  idle_delay [seconds]    Set the idle time in seconds before a prompt appears (e.g., /tb idle_delay 10).
-  response_mode [mode]    Set the AI response mode. Modes: 'typing', 'instant'.
-  settings                Display this help menu.
-`;
+const settingsCommandText = `To view and edit settings, type '/tb settings'`;
 
 const TypingEffect = ({ text, onFinished }: { text: string; onFinished: () => void }) => {
   const [displayedText, setDisplayedText] = useState('');
@@ -59,9 +50,13 @@ export default function ChatPage() {
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isTyping, setIsTyping] = useState(false);
-  const [dnd, setDnd] = useState(true); // Do Not Disturb state, true by default
-  const [idleDelay, setIdleDelay] = useState(30000); // 30 seconds default
-  const [responseMode, setResponseMode] = useState<'typing' | 'instant'>('typing');
+  const [showSettings, setShowSettings] = useState(false);
+  const [settings, setSettings] = useState<Settings>({
+    dnd: true,
+    idleDelay: 30000,
+    responseMode: 'typing',
+  });
+  
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
@@ -72,10 +67,7 @@ export default function ChatPage() {
     try {
       const savedSettings = localStorage.getItem('thunderboltSettings');
       if (savedSettings) {
-        const { dnd, idleDelay, responseMode } = JSON.parse(savedSettings) as Settings;
-        setDnd(dnd);
-        setIdleDelay(idleDelay);
-        setResponseMode(responseMode);
+        setSettings(JSON.parse(savedSettings));
       }
     } catch (error) {
       console.error("Failed to load settings from localStorage", error);
@@ -85,16 +77,15 @@ export default function ChatPage() {
   // Save settings to localStorage whenever they change
   useEffect(() => {
     try {
-      const settings: Settings = { dnd, idleDelay, responseMode };
       localStorage.setItem('thunderboltSettings', JSON.stringify(settings));
     } catch (error) {
       console.error("Failed to save settings to localStorage", error);
     }
-  }, [dnd, idleDelay, responseMode]);
+  }, [settings]);
 
 
   const handleInactivity = async () => {
-     if (isLoading || isTyping || document.hasFocus() === false || dnd) return;
+     if (isLoading || isTyping || document.hasFocus() === false || settings.dnd) return;
      setIsLoading(true);
      try {
        const result = await getIdlePrompt();
@@ -105,18 +96,15 @@ export default function ChatPage() {
            content: result.response,
          };
          setMessages(prev => [...prev, aiMessage]);
-         if (responseMode === 'typing') {
+         if (settings.responseMode === 'typing') {
             setIsTyping(true);
-         } else {
-            setIsLoading(false);
          }
-       } else {
-         setIsLoading(false);
        }
      } catch (error) {
-       setIsLoading(false);
+       // Do nothing, fail silently
      } finally {
-       if (responseMode !== 'typing') {
+        setIsLoading(false);
+       if (settings.responseMode !== 'typing') {
          setTimeout(() => inputRef.current?.focus(), 0);
        }
      }
@@ -126,8 +114,8 @@ export default function ChatPage() {
     if (inactivityTimer.current) {
       clearTimeout(inactivityTimer.current);
     }
-    if (!dnd) {
-      inactivityTimer.current = setTimeout(handleInactivity, idleDelay);
+    if (!settings.dnd) {
+      inactivityTimer.current = setTimeout(handleInactivity, settings.idleDelay);
     }
   };
   
@@ -138,7 +126,7 @@ export default function ChatPage() {
         clearTimeout(inactivityTimer.current);
       }
     };
-  }, [dnd, idleDelay]);
+  }, [settings.dnd, settings.idleDelay]);
   
   useEffect(() => {
     if (!isLoading && !isTyping) {
@@ -154,7 +142,7 @@ export default function ChatPage() {
     if (scrollContainerRef.current) {
       scrollContainerRef.current.scrollTop = scrollContainerRef.current.scrollHeight;
     }
-  }, [messages, isLoading, isTyping]);
+  }, [messages, isLoading, isTyping, showSettings]);
   
   useEffect(() => {
     if (!isTyping) {
@@ -169,78 +157,18 @@ export default function ChatPage() {
       content: command,
     };
     setMessages(prev => [...prev, userMessage]);
-
-    let systemResponse: Message;
-    const [cmd, ...args] = command.trim().split(' ');
-
-    if (cmd === '/tb') {
-        switch (args[0]) {
-            case 'settings':
-                systemResponse = {
-                    id: (Date.now() + 1).toString(),
-                    role: 'system',
-                    content: settingsMenu,
-                };
-                break;
-            case 'dnd_toggle':
-                const newDndState = !dnd;
-                setDnd(newDndState);
-                systemResponse = {
-                    id: (Date.now() + 1).toString(),
-                    role: 'system',
-                    content: `Do Not Disturb has been ${newDndState ? 'enabled' : 'disabled'}.`,
-                };
-                break;
-            case 'idle_delay':
-                const delay = parseInt(args[1], 10);
-                if (!isNaN(delay) && delay > 0) {
-                    setIdleDelay(delay * 1000);
-                    systemResponse = {
-                        id: (Date.now() + 1).toString(),
-                        role: 'system',
-                        content: `Idle delay set to ${delay} seconds.`,
-                    };
-                } else {
-                    systemResponse = {
-                        id: (Date.now() + 1).toString(),
-                        role: 'system',
-                        content: `Invalid delay value. Please provide a positive number of seconds.`,
-                    };
-                }
-                break;
-            case 'response_mode':
-                const mode = args[1];
-                if (mode === 'typing' || mode === 'instant') {
-                    setResponseMode(mode);
-                    systemResponse = {
-                        id: (Date.now() + 1).toString(),
-                        role: 'system',
-                        content: `Response mode set to '${mode}'.`,
-                    };
-                } else {
-                    systemResponse = {
-                        id: (Date.now() + 1).toString(),
-                        role: 'system',
-                        content: `Invalid response mode. Available modes: 'typing', 'instant'.`,
-                    };
-                }
-                break;
-            default:
-                 systemResponse = {
-                    id: (Date.now() + 1).toString(),
-                    role: 'system',
-                    content: `Unknown command: '${command}'. Type '/tb settings' for a list of commands.`,
-                };
-        }
+    setInput('');
+    
+    if (command.trim() === '/tb settings') {
+        setShowSettings(true);
     } else {
-        systemResponse = {
+        const systemResponse: Message = {
             id: (Date.now() + 1).toString(),
             role: 'system',
-            content: `Unknown command: '${command}'. Type '/tb settings' for a list of commands.`,
+            content: `Unknown command: '${command}'. ${settingsCommandText}`,
         };
+        setMessages(prev => [...prev, systemResponse]);
     }
-     setMessages(prev => [...prev, systemResponse]);
-     setInput('');
   }
 
   const handleSendMessage = async (e: FormEvent) => {
@@ -264,7 +192,15 @@ export default function ChatPage() {
     setIsLoading(true);
     
     // When user sends a message, disable DND to allow idle prompts later
-    setDnd(false); 
+    if (settings.dnd) {
+      setSettings(s => ({ ...s, dnd: false }));
+       const dndMessage: Message = {
+         id: (Date.now() + 2).toString(),
+         role: 'system',
+         content: `Do Not Disturb has been disabled.`
+       }
+       setTimeout(() => setMessages(prev => [...prev, dndMessage]), 0);
+    }
 
     try {
       const aiResult = await getAIResponse(currentInput);
@@ -277,14 +213,12 @@ export default function ChatPage() {
         };
         setMessages(prev => [...prev, aiMessage]);
         
-        if (responseMode === 'typing') {
+        if (settings.responseMode === 'typing') {
             setIsTyping(true);
-        } else {
-            setIsLoading(false);
         }
         
-        if (aiResult.dnd !== undefined && aiResult.dnd !== dnd) {
-          setDnd(aiResult.dnd);
+        if (aiResult.dnd !== undefined && aiResult.dnd !== settings.dnd) {
+          setSettings(s => ({ ...s, dnd: aiResult.dnd! }));
           const dndMessage: Message = {
              id: (Date.now() + 2).toString(),
              role: 'system',
@@ -302,10 +236,8 @@ export default function ChatPage() {
         content: "ERROR: Could not get a response. System may be offline.",
       };
       setMessages(prev => [...prev, errorMessage]);
-      if (responseMode === 'typing') {
+      if (settings.responseMode === 'typing') {
         setIsTyping(true);
-      } else {
-        setIsLoading(false);
       }
       toast({
         variant: "destructive",
@@ -313,9 +245,9 @@ export default function ChatPage() {
         description: "Failed to communicate with AI endpoint.",
       })
     } finally {
-      if (responseMode !== 'typing') {
-        setIsLoading(false);
-      }
+        if (settings.responseMode !== 'typing') {
+            setIsLoading(false);
+        }
     }
   };
   
@@ -326,6 +258,12 @@ export default function ChatPage() {
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setInput(e.target.value);
+  }
+
+  const handleSettingsExit = (newSettings: Settings) => {
+    setSettings(newSettings);
+    setShowSettings(false);
+    inputRef.current?.focus();
   }
 
   return (
@@ -340,9 +278,15 @@ export default function ChatPage() {
             </div>
         </div>
         <div className="flex-1 overflow-y-auto p-4" ref={scrollContainerRef}>
+         {showSettings ? (
+            <SettingsComponent
+              settings={settings}
+              onExit={handleSettingsExit}
+            />
+         ) : (
           <div className="space-y-2">
             <div className="flex gap-2">
-              <AssistantPrompt /> <p>Thunderbolt Personal Assistant activated. How can I help you today?</p>
+              <AssistantPrompt /> <p>Thunderbolt Personal Assistant activated. {settingsCommandText}</p>
             </div>
             {messages.map((message, index) => (
               <div key={message.id}>
@@ -355,7 +299,7 @@ export default function ChatPage() {
                 {message.role === 'assistant' && (
                   <div className="flex gap-2 items-start">
                     <AssistantPrompt />
-                    {isTyping && index === messages.length - 1 ? (
+                    {isTyping && index === messages.length - 1 && settings.responseMode === 'typing' ? (
                        <TypingEffect text={message.content} onFinished={handleTypingFinished} />
                     ) : (
                       <p className="flex-1 break-words whitespace-pre-wrap">{message.content}</p>
@@ -388,6 +332,7 @@ export default function ChatPage() {
               />
             </form>
           </div>
+         )}
         </div>
       </div>
     </div>
